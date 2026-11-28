@@ -11,15 +11,17 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    env:
+      COVERAGE: ${{ github.event_name != 'pull_request' && '1' || '' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Run CI (ShellCheck + Bats + Kcov)
+      - name: Run CI
         run: ./script/ci.sh
 
       - name: Upload coverage to Codecov
-        if: always()
+        if: always() && github.event_name != 'pull_request'
         uses: codecov/codecov-action@v4
         with:
           token: ${{ secrets.CODECOV_TOKEN }}

@@ -60,12 +60,18 @@ _run_tests() {
 }
 
 _run_python_tests() {
-    echo "--- Running Python Tests with Coverage ---"
     cd "${REPO_ROOT}"
-    python3-coverage run --source=script test/test_resolve_compose.py
-    python3-coverage run --source=script --append test/test_parse_network_config.py
-    python3-coverage xml -o coverage/python-coverage.xml
-    python3-coverage report
+    if [[ "${COVERAGE:-}" = "1" ]]; then
+        echo "--- Running Python Tests with Coverage ---"
+        python3-coverage run --source=script test/test_resolve_compose.py
+        python3-coverage run --source=script --append test/test_parse_network_config.py
+        python3-coverage xml -o coverage/python-coverage.xml
+        python3-coverage report
+    else
+        echo "--- Running Python Tests ---"
+        python3 test/test_resolve_compose.py
+        python3 test/test_parse_network_config.py
+    fi
 }
 
 _run_coverage() {
@@ -90,6 +96,7 @@ _run_via_compose() {
         -e HOST_UID="$(id -u)" \
         -e HOST_GID="$(id -g)" \
         -e APT_MIRROR_DEBIAN="${APT_MIRROR_DEBIAN:-}" \
+        -e COVERAGE="${COVERAGE:-}" \
         ci
 }
 
@@ -122,9 +129,13 @@ main() {
             _start_dockerd
             _run_shellcheck
             _run_python_tests
-            _run_coverage
-            _fix_permissions
-            echo "Coverage report: ${REPO_ROOT}/coverage/index.html"
+            if [[ "${COVERAGE:-}" = "1" ]]; then
+                _run_coverage
+                _fix_permissions
+                echo "Coverage report: ${REPO_ROOT}/coverage/index.html"
+            else
+                _run_tests
+            fi
             ;;
         lint) _run_shellcheck ;;
         compose) _run_via_compose ;;
