@@ -10,6 +10,7 @@ _lib_dir() {
 MULTI_ROOT="$(cd -- "$(_lib_dir)/.." && pwd -P)"
 WORKSPACE_DIR="${WORKSPACE_DIR:-${MULTI_ROOT}/workspace}"
 export GENERATED_COMPOSE="${MULTI_ROOT}/.multi_compose.yaml"
+export PENDING_COMPOSE="${GENERATED_COMPOSE}.pending"
 export STATE_FILE="${MULTI_ROOT}/.multi_state"
 
 # ── Logging ──────────────────────────────────────────────────────────────────

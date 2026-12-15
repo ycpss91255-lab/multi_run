@@ -21,6 +21,7 @@ EOF
 
 [[ "${1:-}" =~ ^(-h|--help)$ ]] && usage
 
+[[ ! -f "${PENDING_COMPOSE}" ]] || _error "The last init failed or is still running. Run ./init.sh successfully before starting containers."
 [[ -f "${GENERATED_COMPOSE}" ]] || _error "No .multi_compose.yaml. Run ./init.sh first."
 
 _log "Starting containers..."
