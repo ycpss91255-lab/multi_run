@@ -740,13 +740,18 @@ start_stop_session() {
     export WORKSPACE_DIR="${BATS_TEST_TMPDIR}/workspace"
     run "${REPO_ROOT}/init.sh" --add "$@"
     assert_success
+    teardown() {
+        if [[ -f "${BATS_TEST_TMPDIR}/original.yaml" ]]; then
+            command docker compose -f "${BATS_TEST_TMPDIR}/original.yaml" down --remove-orphans
+        fi
+        rm -f "${REPO_ROOT}/.multi_compose.yaml" "${REPO_ROOT}/.multi_state" "${REPO_ROOT}/.multi_network.yaml"
+    }
+    if [[ -f "${BATS_TEST_TMPDIR}/groups.yaml" ]]; then
+        cp "${BATS_TEST_TMPDIR}/groups.yaml" "${REPO_ROOT}/.multi_network.yaml"
+    fi
     run "${REPO_ROOT}/init.sh"
     assert_success
     cp "${REPO_ROOT}/.multi_compose.yaml" "${BATS_TEST_TMPDIR}/original.yaml"
-    teardown() {
-        command docker compose -f "${BATS_TEST_TMPDIR}/original.yaml" down --remove-orphans
-        rm -f "${REPO_ROOT}/.multi_compose.yaml" "${REPO_ROOT}/.multi_state"
-    }
 
     run "${REPO_ROOT}/run.sh"
     assert_success
@@ -788,4 +793,29 @@ start_stop_session() {
     assert_output --partial "ERROR"
     assert [ -f "${REPO_ROOT}/.multi_compose.yaml" ]
     assert [ -f "${REPO_ROOT}/.multi_state" ]
+}
+
+@test "stop.sh removes all project networks after workspace shrink drops a network group" {
+    local fixture="${REPO_ROOT}/test/fixture"
+    cat > "${BATS_TEST_TMPDIR}/groups.yaml" <<'EOF'
+groups:
+  left: [mock_repo]
+  right1: [mock_repo_b]
+EOF
+    start_stop_session "${fixture}/mock_repo" "${fixture}/mock_repo_b"
+    local project_filter="label=com.docker.compose.project=${COMPOSE_PROJECT_NAME}"
+    run docker network ls --filter "${project_filter}" --format '{{.Name}}'
+    assert_success
+    assert_line "${COMPOSE_PROJECT_NAME}_left"
+    assert_line "${COMPOSE_PROJECT_NAME}_right1"
+
+    run "${REPO_ROOT}/init.sh" --remove mock_repo_b
+    assert_success
+    run "${REPO_ROOT}/init.sh"
+    assert_success
+    run "${REPO_ROOT}/stop.sh"
+    assert_success
+    run docker network ls --filter "${project_filter}" --format '{{.Name}}'
+    assert_success
+    assert_output ""
 }
