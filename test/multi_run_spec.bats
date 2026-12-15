@@ -597,6 +597,33 @@ EOF
     fi
 }
 
+@test "init.sh rejects an unknown network member and blocks run.sh" {
+    init_mock_session
+    run "${REPO_ROOT}/init.sh" --add "${mock_repo}" "${REPO_ROOT}/test/fixture/mock_repo_b"
+    assert_success
+
+    printf '%s\n' 'groups: {n1: [mockrepo]}' > "${REPO_ROOT}/.multi_network.yaml"
+    run --separate-stderr "${REPO_ROOT}/init.sh"
+    echo "init.sh rc=${status}, stderr=${stderr}"
+    assert_failure
+    [[ "${stderr}" == *ERROR* ]]
+    [[ "${stderr}" == *mockrepo* ]]
+    [[ "${stderr}" == *.multi_network.yaml* ]]
+    assert_run_blocked
+}
+
+@test "init.sh reports ERROR for an empty network member without a bash error" {
+    init_mock_session
+    run "${REPO_ROOT}/init.sh" --add "${mock_repo}" "${REPO_ROOT}/test/fixture/mock_repo_b"
+    assert_success
+
+    printf '%s\n' 'groups: {n1: [""]}' > "${REPO_ROOT}/.multi_network.yaml"
+    run "${REPO_ROOT}/init.sh"
+    assert_failure
+    refute_output --partial "bad array subscript"
+    assert_output --partial "ERROR"
+}
+
 @test "init.sh works normally without .multi_network.yaml" {
     command -v docker >/dev/null 2>&1 || skip "Docker not available"
     docker info >/dev/null 2>&1 || skip "Docker daemon not running"
