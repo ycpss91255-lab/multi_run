@@ -7,7 +7,7 @@ setup() {
     REPO_ROOT="/source"
     # Clean up workspace symlinks between tests
     find "${REPO_ROOT}/workspace/" -type l -delete 2>/dev/null || true
-    rm -f "${REPO_ROOT}/.multi_compose.yaml" "${REPO_ROOT}/.multi_state"
+    rm -f "${REPO_ROOT}/.multi_compose.yaml" "${REPO_ROOT}/.multi_compose.yaml.pending" "${REPO_ROOT}/.multi_state"
 }
 
 # ════════════════════════════════════════════════════════════════════
