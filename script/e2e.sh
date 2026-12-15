@@ -75,8 +75,7 @@ for i in "${!services[@]}"; do
     name=${services[i]}
     printf 'SERVICE_NAME  %s / %s / regex\n' "$name" "$SERVICE_NAME_REGEX"
     [[ "$name" =~ $SERVICE_NAME_REGEX ]] || result=1
-    printf 'RUNNING_%s  %s / running / exact\n' "$name" "${states[i]:-missing}"
-    [[ "${states[i]}" == running ]] || result=1
+    check_count "RUNNING_$name" "${states[i]:-missing}" running
 done
 check_count UP_AFTER_RUN "$up" "$UP_AFTER_RUN"
 check_count LEFT_AFTER_STOP "$left" "$LEFT_AFTER_STOP"
