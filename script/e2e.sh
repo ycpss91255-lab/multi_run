@@ -1,9 +1,20 @@
 #!/bin/sh
 set -eu
 
-trap 'echo "E2E FAIL"; exit 1' EXIT
+tag="multi-run-e2e:$$-$(od -An -N8 -tx1 /dev/urandom | tr -d ' ')"
+cleanup() {
+    rc=$?
+    docker image rm "$tag" >/dev/null 2>&1 || true
+    if [ "$rc" -ne 0 ]; then
+        echo "E2E FAIL"
+        exit 1
+    fi
+    echo "E2E PASS"
+}
+trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
 cd "${0%/*}/.."
-image=$(docker build -q -t multi-run-e2e test/e2e)
+image=$(docker build -q -t "$tag" test/e2e)
 docker run --rm --privileged -i --label multi-run.e2e \
     --mount "type=bind,src=$PWD,dst=/source,readonly" \
     --entrypoint bash "$image" -s <<'BASH'
@@ -50,5 +61,3 @@ check_count LEFT_AFTER_STOP "$left" "$LEFT_AFTER_STOP"
 exit "$result"
 }
 BASH
-trap - EXIT
-echo "E2E PASS"
