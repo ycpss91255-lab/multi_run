@@ -16,7 +16,7 @@ import yaml
 def parse(config_text):
     """Parse network config text, return {ws_name: [group_names]} dict."""
     data = yaml.safe_load(config_text)
-    if data is None and yaml.compose(config_text) is None:
+    if data is None:
         return {}
     if not isinstance(data, dict):
         raise ValueError("Network config must be a mapping")
