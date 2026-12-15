@@ -112,10 +112,14 @@ _generate_compose() {
     local used_networks=()
     if [[ -f "${NETWORK_CONFIG}" ]]; then
         _log "Loading network config: ${NETWORK_CONFIG}"
-        while IFS='=' read -r ws_name net_list; do
-            network_map["${ws_name}"]="${net_list}"
-        done < <(python3 "${MULTI_ROOT}/script/parse_network_config.py" \
-                     "${NETWORK_CONFIG}")
+        local network_entries
+        network_entries=$(python3 "${MULTI_ROOT}/script/parse_network_config.py" "${NETWORK_CONFIG}") \
+            || _error "Failed to parse ${NETWORK_CONFIG}"
+        if [[ -n "${network_entries}" ]]; then
+            while IFS='=' read -r ws_name net_list; do
+                network_map["${ws_name}"]="${net_list}"
+            done <<< "${network_entries}"
+        fi
     fi
 
     cat > "${GENERATED_COMPOSE}" <<'HEADER'
