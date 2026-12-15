@@ -8,6 +8,7 @@ docker run --rm --privileged -i --label multi-run.e2e \
     --mount "type=bind,src=$PWD,dst=/source,readonly" \
     --entrypoint bash "$image" -s <<'BASH'
 set -euo pipefail
+{
 cp -a /source/{init.sh,run.sh,stop.sh,script,example} .
 source example/expected.env
 
@@ -47,6 +48,7 @@ done
 check_count UP_AFTER_RUN "$up" "$UP_AFTER_RUN"
 check_count LEFT_AFTER_STOP "$left" "$LEFT_AFTER_STOP"
 exit "$result"
+}
 BASH
 trap - EXIT
 echo "E2E PASS"
