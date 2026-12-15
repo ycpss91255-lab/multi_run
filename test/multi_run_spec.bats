@@ -514,7 +514,7 @@ setup() {
     mkdir -p "${test_ws}"
     ln -sf /tmp "${test_ws}/test_list_link"
     run env WORKSPACE_DIR="${test_ws}" bash "${REPO_ROOT}/init.sh" --list
-    # exit 0 because list may return non-zero from glob
+    assert_success
     assert_output --partial "test_list_link"
 }
 
