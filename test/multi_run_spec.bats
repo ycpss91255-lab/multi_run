@@ -731,3 +731,61 @@ assert_run_blocked() {
     assert_success
     refute_output ""
 }
+
+start_stop_session() {
+    command -v docker >/dev/null 2>&1 || skip "Docker not available"
+    docker info >/dev/null 2>&1 || skip "Docker daemon not running"
+
+    export COMPOSE_PROJECT_NAME="stop_${BATS_TEST_NUMBER}"
+    export WORKSPACE_DIR="${BATS_TEST_TMPDIR}/workspace"
+    run "${REPO_ROOT}/init.sh" --add "$@"
+    assert_success
+    run "${REPO_ROOT}/init.sh"
+    assert_success
+    cp "${REPO_ROOT}/.multi_compose.yaml" "${BATS_TEST_TMPDIR}/original.yaml"
+    teardown() {
+        command docker compose -f "${BATS_TEST_TMPDIR}/original.yaml" down --remove-orphans
+        rm -f "${REPO_ROOT}/.multi_compose.yaml" "${REPO_ROOT}/.multi_state"
+    }
+
+    run "${REPO_ROOT}/run.sh"
+    assert_success
+    run session_containers
+    assert_success
+    assert_equal "${#lines[@]}" "$#"
+}
+
+@test "stop.sh removes all project containers and networks after workspace shrink" {
+    local fixture="${REPO_ROOT}/test/fixture"
+    start_stop_session "${fixture}/mock_repo" "${fixture}/mock_repo_b"
+    run "${REPO_ROOT}/init.sh" --remove mock_repo_b
+    assert_success
+    run "${REPO_ROOT}/init.sh"
+    assert_success
+
+    run "${REPO_ROOT}/stop.sh"
+    assert_success
+    run docker ps -a --filter "label=com.docker.compose.project=${COMPOSE_PROJECT_NAME}" --format '{{.Names}}'
+    assert_success
+    assert_output ""
+    run docker network ls --filter "label=com.docker.compose.project=${COMPOSE_PROJECT_NAME}" --quiet
+    assert_success
+    assert_output ""
+}
+
+@test "stop.sh reports ERROR and keeps session files when down succeeds but containers remain" {
+    start_stop_session "${REPO_ROOT}/test/fixture/mock_repo"
+    docker() {
+        if [[ "$1" == compose && " $* " == *" down "* ]]; then
+            return 0
+        fi
+        command docker "$@"
+    }
+    export -f docker
+
+    run "${REPO_ROOT}/stop.sh"
+    assert_failure
+    assert_output --partial "ERROR"
+    assert [ -f "${REPO_ROOT}/.multi_compose.yaml" ]
+    assert [ -f "${REPO_ROOT}/.multi_state" ]
+}
