@@ -20,11 +20,13 @@ def parse(config_text):
         return {}
 
     groups = data.get("groups", {})
-    if not groups:
-        return {}
+    if not isinstance(groups, dict):
+        raise ValueError("groups must be a mapping")
 
     ws_map = {}
     for group_name, members in groups.items():
+        if not isinstance(members, list) or not all(isinstance(ws, str) for ws in members):
+            raise ValueError(f"Group {group_name!r} must be a list of strings")
         for ws in members:
             ws_map.setdefault(ws, []).append(group_name)
     return ws_map
@@ -35,8 +37,11 @@ def main():
         print("Usage: parse_network_config.py <config.yaml>", file=sys.stderr)
         sys.exit(1)
 
-    with open(sys.argv[1]) as f:
-        ws_map = parse(f.read())
+    try:
+        with open(sys.argv[1]) as f:
+            ws_map = parse(f.read())
+    except (OSError, ValueError, yaml.YAMLError) as error:
+        sys.exit(str(error))
 
     for ws, nets in sorted(ws_map.items()):
         print(f"{ws}={','.join(nets)}")
