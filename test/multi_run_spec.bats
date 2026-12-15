@@ -546,6 +546,26 @@ EOF
     rm -f "${REPO_ROOT}/.multi_network.yaml"
 }
 
+@test "init.sh rejects malformed .multi_network.yaml without leaving default networks" {
+    command -v docker >/dev/null 2>&1 || skip "Docker not available"
+    docker info >/dev/null 2>&1 || skip "Docker daemon not running"
+
+    local fixture="${REPO_ROOT}/test/fixture"
+    run "${REPO_ROOT}/init.sh" --add "${fixture}/mock_repo" "${fixture}/mock_repo_b"
+    assert_success
+
+    printf '%s\n' 'groups: [' > "${REPO_ROOT}/.multi_network.yaml"
+    run --separate-stderr "${REPO_ROOT}/init.sh"
+    rm -f "${REPO_ROOT}/.multi_network.yaml"
+    assert_failure
+    [[ "${stderr}" == *ERROR* ]]
+    [[ "${stderr}" == *.multi_network.yaml* ]]
+    if [[ -f "${REPO_ROOT}/.multi_compose.yaml" ]]; then
+        run grep -F 'default: null' "${REPO_ROOT}/.multi_compose.yaml"
+        assert_failure 1
+    fi
+}
+
 @test "init.sh works normally without .multi_network.yaml" {
     command -v docker >/dev/null 2>&1 || skip "Docker not available"
     docker info >/dev/null 2>&1 || skip "Docker daemon not running"
