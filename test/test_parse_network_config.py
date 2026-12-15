@@ -63,6 +63,36 @@ something_else:
     assert result == {}
 
 
+def test_null_groups():
+    result = parse("groups:\n")
+    assert result == {}
+
+
+def assert_invalid_groups(config, name):
+    try:
+        result = parse(config)
+    except Exception as error:
+        assert name in str(error), f"expected {name!r} in {error!r}"
+    else:
+        raise AssertionError(f"expected rejection of {name!r}, got {result!r}")
+
+
+def test_reject_string_members():
+    assert_invalid_groups("groups: {n1: repo_a}", "n1")
+
+
+def test_reject_non_string_member():
+    assert_invalid_groups("groups: {n1: [repo_a, 3]}", "n1")
+
+
+def test_reject_mapping_members():
+    assert_invalid_groups("groups: {n1: {a: 1}}", "n1")
+
+
+def test_reject_non_mapping_groups():
+    assert_invalid_groups("groups: [a]", "groups")
+
+
 def test_main_outputs_lines():
     """main() prints ws_name=net1,net2 lines."""
     from parse_network_config import main
