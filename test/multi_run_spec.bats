@@ -566,8 +566,7 @@ EOF
     # Empty groups — no container is grouped
     cat > "${REPO_ROOT}/.multi_network.yaml" <<'EOF'
 groups:
-  some_other:
-    - nonexistent_repo
+  some_other: []
 EOF
     run bash "${REPO_ROOT}/init.sh" "${mock}"
     assert_success
@@ -595,6 +594,33 @@ EOF
         run grep -F 'default: null' "${REPO_ROOT}/.multi_compose.yaml"
         assert_failure 1
     fi
+}
+
+@test "init.sh rejects an unknown network member and blocks run.sh" {
+    init_mock_session
+    run "${REPO_ROOT}/init.sh" --add "${mock_repo}" "${REPO_ROOT}/test/fixture/mock_repo_b"
+    assert_success
+
+    printf '%s\n' 'groups: {n1: [mockrepo]}' > "${REPO_ROOT}/.multi_network.yaml"
+    run --separate-stderr "${REPO_ROOT}/init.sh"
+    echo "init.sh rc=${status}, stderr=${stderr}"
+    assert_failure
+    [[ "${stderr}" == *ERROR* ]]
+    [[ "${stderr}" == *mockrepo* ]]
+    [[ "${stderr}" == *.multi_network.yaml* ]]
+    assert_run_blocked
+}
+
+@test "init.sh reports ERROR for an empty network member without a bash error" {
+    init_mock_session
+    run "${REPO_ROOT}/init.sh" --add "${mock_repo}" "${REPO_ROOT}/test/fixture/mock_repo_b"
+    assert_success
+
+    printf '%s\n' 'groups: {n1: [""]}' > "${REPO_ROOT}/.multi_network.yaml"
+    run "${REPO_ROOT}/init.sh"
+    assert_failure
+    refute_output --partial "bad array subscript"
+    assert_output --partial "ERROR"
 }
 
 @test "init.sh works normally without .multi_network.yaml" {
@@ -811,6 +837,7 @@ EOF
 
     run "${REPO_ROOT}/init.sh" --remove mock_repo_b
     assert_success
+    printf '%s\n' 'groups: {left: [mock_repo]}' > "${REPO_ROOT}/.multi_network.yaml"
     run "${REPO_ROOT}/init.sh"
     assert_success
     run "${REPO_ROOT}/stop.sh"
