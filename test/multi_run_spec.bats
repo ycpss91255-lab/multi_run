@@ -642,3 +642,92 @@ EOF
     assert_failure
     assert_output --partial "Failed to resolve compose"
 }
+
+init_mock_session() {
+    command -v docker >/dev/null 2>&1 || skip "Docker not available"
+    docker info >/dev/null 2>&1 || skip "Docker daemon not running"
+
+    export COMPOSE_PROJECT_NAME="reinit_${BATS_TEST_NUMBER}"
+    mock_repo="${REPO_ROOT}/test/fixture/mock_repo"
+    teardown() {
+        rm -f "${REPO_ROOT}/.multi_network.yaml"
+        if [[ -f "${REPO_ROOT}/.multi_compose.yaml" ]]; then
+            docker compose -f "${REPO_ROOT}/.multi_compose.yaml" down
+        fi
+    }
+
+    run "${REPO_ROOT}/init.sh" "${mock_repo}"
+    assert_success
+}
+
+fail_network_init() {
+    printf '%s\n' 'groups: [' > "${REPO_ROOT}/.multi_network.yaml"
+    run "${REPO_ROOT}/init.sh" "${mock_repo}"
+    assert_failure
+    assert_output --partial "Failed to parse"
+    assert_output --partial ".multi_network.yaml"
+}
+
+session_containers() {
+    docker ps "$@" --quiet --filter "label=com.docker.compose.project=${COMPOSE_PROJECT_NAME}"
+}
+
+assert_run_blocked() {
+    run --separate-stderr "${REPO_ROOT}/run.sh"
+    local containers
+    containers=$(session_containers --all)
+    echo "run.sh rc=${status}, containers=${containers}, stderr=${stderr}"
+    assert_failure
+    [[ "${stderr}" == *ERROR* ]]
+    [[ "${stderr}" == *./init.sh* ]]
+    [[ "${stderr,,}" == *fail* ]]
+    [[ -z "${containers}" ]]
+}
+
+@test "run.sh refuses to start after reinit fails on malformed network config" {
+    init_mock_session
+    fail_network_init
+    assert_run_blocked
+}
+
+@test "run.sh refuses to start after reinit fails to resolve a repo compose file" {
+    init_mock_session
+    local bad_repo="${BATS_TEST_TMPDIR}/bad_repo"
+    mkdir -p "${bad_repo}"
+    printf 'services:\n  devel:\n    image: [unclosed\n' > "${bad_repo}/compose.yaml"
+    echo "IMAGE_NAME=bad" > "${bad_repo}/.env"
+
+    run "${REPO_ROOT}/init.sh" "${mock_repo}" "${bad_repo}"
+    assert_failure
+    assert_output --partial "Failed to resolve compose"
+    assert_run_blocked
+}
+
+@test "stop.sh removes containers started before a failed reinit" {
+    init_mock_session
+    run "${REPO_ROOT}/run.sh"
+    assert_success
+    run session_containers
+    assert_success
+    refute_output ""
+
+    fail_network_init
+    run "${REPO_ROOT}/stop.sh"
+    assert_success
+    run session_containers --all
+    assert_success
+    assert_output ""
+}
+
+@test "run.sh starts containers after fixing network config and reinitializing" {
+    init_mock_session
+    fail_network_init
+    rm -f "${REPO_ROOT}/.multi_network.yaml"
+    run "${REPO_ROOT}/init.sh" "${mock_repo}"
+    assert_success
+    run "${REPO_ROOT}/run.sh"
+    assert_success
+    run session_containers
+    assert_success
+    refute_output ""
+}
