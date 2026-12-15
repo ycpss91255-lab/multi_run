@@ -22,7 +22,7 @@ _install_deps() {
         apt-get update -qq
         apt-get install -y --no-install-recommends \
             bats bats-support bats-assert shellcheck \
-            docker.io python3-yaml python3-coverage \
+            docker.io docker-cli python3-yaml python3-coverage \
             ca-certificates iptables curl
         # Install docker compose plugin
         mkdir -p /usr/local/lib/docker/cli-plugins
