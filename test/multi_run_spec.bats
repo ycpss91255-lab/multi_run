@@ -480,12 +480,41 @@ setup() {
     assert_output --partial "No active session"
 }
 
+@test "init.sh --list exits 0 and lists both registered repositories" {
+    local test_ws="${BATS_TEST_TMPDIR}/workspace"
+    local fixture="${REPO_ROOT}/test/fixture"
+    run env WORKSPACE_DIR="${test_ws}" bash "${REPO_ROOT}/init.sh" --add "${fixture}/mock_repo"
+    assert_success
+    run env WORKSPACE_DIR="${test_ws}" bash "${REPO_ROOT}/init.sh" --add "${fixture}/mock_repo_b"
+    assert_success
+
+    run env WORKSPACE_DIR="${test_ws}" bash "${REPO_ROOT}/init.sh" --list
+    assert_line --regexp '\bmock_repo\b'
+    assert_line --regexp '\bmock_repo_b\b'
+    assert_success
+}
+
+@test "init.sh --list exits 0 for an empty workspace directory" {
+    local test_ws="${BATS_TEST_TMPDIR}/workspace"
+    mkdir -p "${test_ws}"
+    run env WORKSPACE_DIR="${test_ws}" bash "${REPO_ROOT}/init.sh" --list
+    assert_success
+    assert_output --partial "(empty)"
+}
+
+@test "init.sh --list exits 0 for a missing workspace directory" {
+    local test_ws="${BATS_TEST_TMPDIR}/workspace"
+    run env WORKSPACE_DIR="${test_ws}" bash "${REPO_ROOT}/init.sh" --list
+    assert_success
+    assert_output --partial "(empty)"
+}
+
 @test "init.sh --list shows registered workspace" {
     local test_ws="${BATS_TEST_TMPDIR}/ws_list"
     mkdir -p "${test_ws}"
     ln -sf /tmp "${test_ws}/test_list_link"
     run env WORKSPACE_DIR="${test_ws}" bash "${REPO_ROOT}/init.sh" --list
-    # exit 0 because list may return non-zero from glob
+    assert_success
     assert_output --partial "test_list_link"
 }
 

@@ -92,7 +92,9 @@ _list_workspace() {
             target="$(readlink -f "${link}")"
             _log "  ${name} → ${target}"
         done
-        [[ "${found}" == false ]] && _log "  (empty)"
+        if [[ "${found}" == false ]]; then
+            _log "  (empty)"
+        fi
     else
         _log "  (empty)"
     fi
