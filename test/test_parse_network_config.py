@@ -3,6 +3,8 @@
 
 import sys
 import os
+import re
+import subprocess
 import tempfile
 
 # Add script/ to path so we can import parse_network_config
@@ -54,13 +56,43 @@ def test_empty_config():
     assert result == {}
 
 
-def test_no_groups_key():
-    config = """
-something_else:
-  - foo
-"""
-    result = parse(config)
-    assert result == {}
+def assert_invalid_top_level(config, key=None):
+    try:
+        result = parse(config)
+    except ValueError as error:
+        assert str(error).strip(), "expected an error message"
+        if key is not None:
+            assert re.search(rf"\b{re.escape(key)}\b", str(error)), f"expected {key!r} in {error!r}"
+    else:
+        raise AssertionError(f"expected rejection of {config!r}, got {result!r}")
+
+
+def test_reject_misspelled_groups_key():
+    assert_invalid_top_level("group: {n1: [repo_a]}", "group")
+
+
+def test_reject_extra_top_level_key():
+    assert_invalid_top_level("groups: {n1: [repo_a]}\nfoo: 1", "foo")
+
+
+def test_reject_top_level_string():
+    assert_invalid_top_level("repo_a")
+
+
+def test_reject_top_level_list():
+    assert_invalid_top_level("[repo_a]")
+
+
+def test_main_rejects_list_without_traceback():
+    script = os.path.join(os.path.dirname(__file__), "..", "script", "parse_network_config.py")
+    with tempfile.NamedTemporaryFile(mode="w", suffix=".yaml", dir=os.path.dirname(__file__)) as f:
+        f.write("[repo_a]")
+        f.flush()
+        result = subprocess.run([sys.executable, script, f.name], capture_output=True, text=True)
+
+    assert result.returncode != 0
+    assert result.stderr.strip()
+    assert "Traceback" not in result.stderr, result.stderr
 
 
 def test_null_groups():

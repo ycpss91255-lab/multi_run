@@ -16,8 +16,13 @@ import yaml
 def parse(config_text):
     """Parse network config text, return {ws_name: [group_names]} dict."""
     data = yaml.safe_load(config_text)
-    if not data:
+    if data is None:
         return {}
+    if not isinstance(data, dict):
+        raise ValueError("Network config must be a mapping")
+    for key in data:
+        if key != "groups":
+            raise ValueError(f"Unknown top-level key: {key!r}")
 
     groups = data.get("groups")
     if groups is None:
