@@ -23,6 +23,12 @@ EOF
 [[ -f "${GENERATED_COMPOSE}" ]] || _error "No active session."
 
 _log "Stopping containers..."
-docker compose -f "${GENERATED_COMPOSE}" down
+project=$(docker compose -f "${GENERATED_COMPOSE}" config --format json |
+    python3 -c 'import json, sys; print(json.load(sys.stdin)["name"])')
+docker compose -f "${GENERATED_COMPOSE}" down --remove-orphans
+
+remaining=$(docker ps -aq --filter "label=com.docker.compose.project=${project}")
+[[ -z "${remaining}" ]] || _error "Containers remain in Compose project ${project}."
+
 rm -f "${GENERATED_COMPOSE}" "${STATE_FILE}" "${PENDING_COMPOSE}"
 _log "All containers stopped."
