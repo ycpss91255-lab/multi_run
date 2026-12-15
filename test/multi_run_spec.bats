@@ -837,6 +837,7 @@ EOF
 
     run "${REPO_ROOT}/init.sh" --remove mock_repo_b
     assert_success
+    printf '%s\n' 'groups: {left: [mock_repo]}' > "${REPO_ROOT}/.multi_network.yaml"
     run "${REPO_ROOT}/init.sh"
     assert_success
     run "${REPO_ROOT}/stop.sh"
