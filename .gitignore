@@ -1,4 +1,5 @@
 .multi_compose.yaml
+.multi_compose.yaml.pending
 .multi_state
 .multi_network.yaml
 coverage/

@@ -24,5 +24,5 @@ EOF
 
 _log "Stopping containers..."
 docker compose -f "${GENERATED_COMPOSE}" down
-rm -f "${GENERATED_COMPOSE}" "${STATE_FILE}"
+rm -f "${GENERATED_COMPOSE}" "${STATE_FILE}" "${PENDING_COMPOSE}"
 _log "All containers stopped."

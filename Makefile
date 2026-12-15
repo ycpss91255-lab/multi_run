@@ -7,7 +7,7 @@ lint: ## Run ShellCheck only
 	./script/ci.sh --lint-only
 
 clean: ## Remove generated files
-	rm -f .multi_compose.yaml .multi_state
+	rm -f .multi_compose.yaml .multi_compose.yaml.pending .multi_state
 
 help: ## Show available targets
 	@grep -E '^[a-zA-Z_-]+:.*##' $(MAKEFILE_LIST) | \
