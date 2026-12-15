@@ -63,6 +63,11 @@ something_else:
     assert result == {}
 
 
+def test_null_groups():
+    result = parse("groups:\n")
+    assert result == {}
+
+
 def assert_invalid_groups(config, name):
     try:
         result = parse(config)
