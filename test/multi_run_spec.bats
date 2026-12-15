@@ -566,8 +566,7 @@ EOF
     # Empty groups — no container is grouped
     cat > "${REPO_ROOT}/.multi_network.yaml" <<'EOF'
 groups:
-  some_other:
-    - nonexistent_repo
+  some_other: []
 EOF
     run bash "${REPO_ROOT}/init.sh" "${mock}"
     assert_success

@@ -116,7 +116,13 @@ _generate_compose() {
         network_entries=$(python3 "${MULTI_ROOT}/script/parse_network_config.py" "${NETWORK_CONFIG}") \
             || _error "Failed to parse ${NETWORK_CONFIG}"
         if [[ -n "${network_entries}" ]]; then
+            local -A workspace_names=()
+            for p in "${gen_paths[@]}"; do
+                workspace_names["$(basename "${p}")"]=1
+            done
             while IFS='=' read -r ws_name net_list; do
+                [[ -n "${ws_name}" ]] || _error "Empty workspace name '' in .multi_network.yaml"
+                [[ -n "${workspace_names[${ws_name}]+x}" ]] || _error "Unknown workspace '${ws_name}' in .multi_network.yaml"
                 network_map["${ws_name}"]="${net_list}"
             done <<< "${network_entries}"
         fi
