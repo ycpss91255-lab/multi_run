@@ -53,6 +53,17 @@ done
 left=$(docker ps -aq | wc -l)
 
 ./init.sh --remove repo_a repo_b
+./init.sh --add example/repo_a example/repo_b
+./init.sh
+./run.sh
+sleep "$SETTLE_SECONDS"
+./init.sh --remove repo_b
+./init.sh
+./stop.sh
+left_after_shrink_stop=$(docker ps -aq | wc -l)
+docker ps -aq | xargs -r docker rm -f >/dev/null
+
+./init.sh --remove repo_a
 ./init.sh --add example/repo_exit
 ./init.sh
 ./run.sh
@@ -79,6 +90,7 @@ for i in "${!services[@]}"; do
 done
 check_count UP_AFTER_RUN "$up" "$UP_AFTER_RUN"
 check_count LEFT_AFTER_STOP "$left" "$LEFT_AFTER_STOP"
+check_count LEFT_AFTER_SHRINK_STOP "$left_after_shrink_stop" "$LEFT_AFTER_SHRINK_STOP"
 check_count EXITED_DETECTED "$exited" "$EXITED_DETECTED"
 exit "$result"
 }
