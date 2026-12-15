@@ -38,10 +38,29 @@ registered=$(printf '%s\n' "$listing" | grep -c ' → ' || true)
 names=$(python3 -c 'import yaml, sys; print(*yaml.safe_load(sys.stdin)["services"], sep="\n")' < .multi_compose.yaml)
 mapfile -t services <<< "$names"
 
+service_state() {
+    docker compose -f .multi_compose.yaml ps -a --format '{{.State}}' "$@"
+}
+
 ./run.sh
+sleep "$SETTLE_SECONDS"
 up=$(docker ps -q --filter status=running | wc -l)
+states=()
+for name in "${services[@]}"; do
+    states+=("$(service_state "$name")")
+done
 ./stop.sh
 left=$(docker ps -aq | wc -l)
+
+./init.sh --remove repo_a repo_b
+./init.sh --add example/repo_exit
+./init.sh
+./run.sh
+sleep "$SETTLE_SECONDS"
+state=$(service_state)
+exited=0
+[[ "$state" == exited ]] && exited=1
+./stop.sh
 
 result=0
 check_count() {
@@ -52,12 +71,15 @@ check_count() {
 check_count REGISTERED "$registered" "$REGISTERED"
 check_count LIST_RC "$list_rc" "$LIST_RC"
 check_count SERVICES "${#services[@]}" "$SERVICES"
-for name in "${services[@]}"; do
+for i in "${!services[@]}"; do
+    name=${services[i]}
     printf 'SERVICE_NAME  %s / %s / regex\n' "$name" "$SERVICE_NAME_REGEX"
     [[ "$name" =~ $SERVICE_NAME_REGEX ]] || result=1
+    check_count "RUNNING_$name" "${states[i]:-missing}" running
 done
 check_count UP_AFTER_RUN "$up" "$UP_AFTER_RUN"
 check_count LEFT_AFTER_STOP "$left" "$LEFT_AFTER_STOP"
+check_count EXITED_DETECTED "$exited" "$EXITED_DETECTED"
 exit "$result"
 }
 BASH

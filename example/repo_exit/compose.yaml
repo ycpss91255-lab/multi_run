@@ -1,0 +1,7 @@
+services:
+  devel:
+    build:
+      context: .
+      target: devel
+    image: ${DOCKER_HUB_USER:-test}/${IMAGE_NAME:-repo_exit}:devel
+    container_name: ${IMAGE_NAME:-repo_exit}
