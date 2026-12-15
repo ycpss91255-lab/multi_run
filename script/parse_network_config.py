@@ -19,7 +19,9 @@ def parse(config_text):
     if not data:
         return {}
 
-    groups = data.get("groups", {})
+    groups = data.get("groups")
+    if groups is None:
+        return {}
     if not isinstance(groups, dict):
         raise ValueError("groups must be a mapping")
 
